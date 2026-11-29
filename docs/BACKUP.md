@@ -120,9 +120,13 @@ hours" counts from when the agent was loaded. Turning the job off or deleting it
 - **"Saved, but not scheduled: …"**: the job is saved; the scheduler refused it. The message says
   why. Check that `tb.exe` (or `tb`) is next to the app: it's installed with it; in a development
   build run `cargo build --bin tb` once.
-- **The task exists but nothing happens**: in Task Scheduler, select the task and look at **Last Run
-  Result** and the **History** tab (enable "All Tasks History" in the right pane if it's empty). Run
-  it by hand from a terminal to see the error: `tb backup run "<job name>"`.
+- **The task exists but nothing happens**: in Task Scheduler, select the task and look at its
+  **History** tab (enable "All Tasks History" in the right pane if it's empty) to see whether it
+  started. Run it by hand from a terminal to see the error: `tb backup run "<job name>"`.
+- **Task Scheduler says a failed backup succeeded (0x0)**: on Windows the task starts `tb` through
+  `conhost.exe --headless` so no window opens, and conhost always reports 0. Whether a backup
+  worked is shown in the Backups list and by `tb backup list` / `tb backup log`, not by Task
+  Scheduler's Last Run Result.
 - **The last run failed**: the error is in the Backups list (and in `tb backup list`,
   `tb backup log`). Typical causes: the server or VPN/SSH host wasn't reachable at that time, the
   password changed (save the new one in the connection), or the folder isn't writable.
