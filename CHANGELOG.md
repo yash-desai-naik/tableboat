@@ -6,6 +6,59 @@ All notable changes to Tableboat are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-29
+
+### Added
+
+- **Database diagram.** Right-click a database and choose Show Diagram (or find it in the command
+  palette under "Database") to see every table and view with its columns. Each foreign key is a line
+  between the exact columns, with a crow's foot on the "many" side. Pan, zoom, fit, find a table,
+  click one to highlight its relations, double-click to open it, and arrange the cards
+  automatically. Card positions are remembered per connection and database. Export saves the
+  diagram as SVG or PNG. MySQL, MariaDB and SQLite; MongoDB shows collections with fields sampled
+  from their documents. See [docs/DIAGRAM.md](docs/DIAGRAM.md).
+- **Schema designer.** Design Schema… opens the same canvas for editing (MySQL, MariaDB and
+  SQLite). Add, rename and delete tables; edit columns, indexes and primary keys; drag one column
+  onto another to add a foreign key. Undo and redo with Ctrl+Z and Ctrl+Y. The Changes panel shows
+  the exact SQL as you edit, with warnings for dropped data, type changes and new NOT NULL columns.
+  Open it in a SQL tab, or Apply it: Apply reads the structure again first and runs nothing if it
+  changed meanwhile. On SQLite the whole change runs in one transaction and is rolled back on any
+  error; changes SQLite can't make in place rebuild the table, or are refused with the reason.
+  MySQL runs it in strict mode, so changes that would cut values fail instead.
+- **Export tables and databases.** Export Database…, Export Table… and Export View… in the sidebar.
+  Tick tables and views, pick a format and a file or folder, and watch the progress; Cancel leaves
+  no files behind. MySQL, MariaDB and SQLite: a SQL script (structure, data or both, optional DROP),
+  CSV, JSON, JSON Lines, Markdown, Excel (a sheet per table) or INSERT statements. MongoDB: Extended
+  JSON, JSON Lines for `mongoimport`, CSV with nested fields as dotted columns, or a mongosh script.
+  Rows are written a page at a time, so big tables don't fill memory. See
+  [docs/EXPORT.md](docs/EXPORT.md).
+- **Scheduled backups.** Back up databases on this computer daily, on chosen weekdays, or every few
+  hours (Scheduled Backups… in the command palette, or Back Up Regularly… on a database). SQL
+  databases are saved as SQL scripts, MongoDB as a JSON file per collection, optionally compressed.
+  "Keep the last N" deletes only older backups made by the same job. Windows Task Scheduler or
+  macOS launchd runs them, so they run while Tableboat is closed. The list shows each job's last
+  result, size and next run, with Run Now and Open Folder. Connections that ask for their password
+  every time can't be scheduled. See [docs/BACKUP.md](docs/BACKUP.md).
+- **`tb backup`**: `tb backup list`, `tb backup run <job>` and `tb backup log`. `tb backup run` exits
+  with code 1 when a backup fails.
+- **Sync tables between connections.** Sync Table… / Sync Database… in the sidebar makes destination
+  tables match source tables, one way and matched by primary key: missing rows are inserted,
+  changed rows updated and extra rows **deleted**. Between MySQL/MariaDB databases or between SQLite
+  files. A dry run shows the counts and example rows for each table first; Apply runs in one
+  transaction that any error or Cancel rolls back. Foreign keys are off on the destination while it
+  runs, so deletes don't cascade into tables you didn't pick.
+  - Writing to a **remote** destination needs Danger mode and the destination's name typed exactly,
+    and the changed tables are backed up first (if that backup fails, nothing is written). Remote
+    means anything except a SQLite file or a server on localhost tagged Local, and anything tagged
+    production or live.
+  - Big deletes have to be confirmed, and every applied sync is recorded in `sync-history.jsonl`.
+    See [docs/SYNC.md](docs/SYNC.md).
+
+### Fixed
+
+- On MySQL 8, columns with an expression default (such as `DEFAULT CURRENT_TIMESTAMP`) were treated
+  as computed columns, so edits to them in the grid were never saved.
+
 ## [0.5.0] - 2026-11-16
 
 ### Added
@@ -137,7 +190,8 @@ Claude Code built in.
 - Light and dark themes, three densities, zoom, a command palette, and an About box with the
   version, build and data folders.
 
-[Unreleased]: https://github.com/yash-desai-naik/tableboat/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/yash-desai-naik/tableboat/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/yash-desai-naik/tableboat/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/yash-desai-naik/tableboat/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/yash-desai-naik/tableboat/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/yash-desai-naik/tableboat/compare/v0.3.0...v0.3.1

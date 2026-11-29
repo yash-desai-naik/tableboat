@@ -105,6 +105,17 @@ Status: `[ ]` not started · `[~]` in progress · `[x]` done and checked by you.
 
 ---
 
+## 8. Schema, export, backups and sync (0.6.0)
+
+- [~] **ER diagram** of a database: tables, columns, keys, foreign-key lines between the exact columns; pan, zoom, find, auto-arrange; positions remembered; export SVG/PNG ([DIAGRAM.md](DIAGRAM.md))
+- [~] **Schema designer** on the same canvas (MySQL/MariaDB, SQLite): tables, columns, keys, indexes, drag-to-add foreign keys, undo/redo; shows the exact SQL; open it in the editor or Apply (re-checked against the live structure first)
+- [~] **Export** a table, view, several tables or a whole database from the UI: SQL script, CSV, JSON, JSON Lines, Markdown, Excel, INSERT; MongoDB: Extended JSON, JSON Lines, CSV, mongosh script ([EXPORT.md](EXPORT.md))
+- [~] **Scheduled local backups** run by Windows Task Scheduler / macOS launchd through `tb backup run`, with gzip and keep-last-N ([BACKUP.md](BACKUP.md))
+- [~] **One-way sync** between connections, mirror by primary key, dry-run plan first, one transaction; remote destinations need Danger mode, a typed name and an automatic backup ([SYNC.md](SYNC.md))
+- [x] Import / export / duplicate connections (already covered in section 1)
+
+---
+
 ## Not in v1 (from the TablePlus research; can be added later)
 
-Structure editor · row filter bar · row detail panel · import CSV/SQL into tables · backup/restore · process list · user management · ER diagram · metrics board · plugins · safe-mode levels.
+Row filter bar · row detail panel · import CSV/SQL into tables · restore from a backup in the app · process list · user management · metrics board · plugins · safe-mode levels.
