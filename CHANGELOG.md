@@ -30,7 +30,8 @@ All notable changes to Tableboat are listed here. The format follows
   no files behind. MySQL, MariaDB and SQLite: a SQL script (structure, data or both, optional DROP),
   CSV, JSON, JSON Lines, Markdown, Excel (a sheet per table) or INSERT statements. MongoDB: Extended
   JSON, JSON Lines for `mongoimport`, CSV with nested fields as dotted columns, or a mongosh script.
-  Rows are written a page at a time, so big tables don't fill memory. See
+  Rows are written a page at a time, so big tables don't fill memory (Excel workbooks are built in
+  memory, so use CSV for very large tables). See
   [docs/EXPORT.md](docs/EXPORT.md).
 - **Scheduled backups.** Back up databases on this computer daily, on chosen weekdays, or every few
   hours (Scheduled Backups… in the command palette, or Back Up Regularly… on a database). SQL

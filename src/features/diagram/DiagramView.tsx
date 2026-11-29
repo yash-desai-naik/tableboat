@@ -152,7 +152,9 @@ export function DiagramView({ info, tab }: { info: SessionInfo; tab: DiagramTab 
   const [planError, setPlanError] = useState<string | null>(null);
   const [showChanges, setShowChanges] = useState(true);
   const [linkDraft, setLinkDraft] = useState<{ from: { key: string; column: string }; to: { key: string; column: string } } | null>(null);
-  const [applying, setApplying] = useState(false);
+  // The plan the Apply dialog was opened with. Kept apart from `plan`, which is cleared and
+  // rebuilt after Apply, so the dialog stays open to show the result.
+  const [applying, setApplying] = useState<PlanFor | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; items: MenuItem[] } | null>(null);
   const planSeq = useRef(0);
@@ -404,7 +406,7 @@ export function DiagramView({ info, tab }: { info: SessionInfo; tab: DiagramTab 
               className="btn primary small-btn"
               disabled={!statements.length || !!plan?.errors.length}
               title={plan?.errors.length ? "Fix the problems listed under Changes first" : "Review and run the generated SQL"}
-              onClick={() => setApplying(true)}
+              onClick={() => plan && setApplying(plan)}
             >
               Apply{statements.length ? ` ${statements.length}` : ""}…
             </button>
@@ -507,12 +509,12 @@ export function DiagramView({ info, tab }: { info: SessionInfo; tab: DiagramTab 
           }}
         />
       )}
-      {applying && plan && (
+      {applying && (
         <ApplyDialog
           info={info}
           database={tab.database}
-          plan={plan}
-          onClose={() => setApplying(false)}
+          plan={applying}
+          onClose={() => setApplying(null)}
           onDone={(r) => {
             // Nothing changed when the first statement failed (or SQLite rolled back): keep the design.
             const changed = !r.failed || (!r.rolledBack && r.executed > 0);
