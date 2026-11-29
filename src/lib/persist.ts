@@ -25,12 +25,16 @@ let unsubscribe: (() => void) | null = null;
 
 function snapshot(): SavedWorkspace {
   const ws = getWorkspace();
-  const tabs: SavedTab[] = ws.tabs.map((t) =>
+  // Diagram tabs aren't saved: they reload from the database in a click.
+  const kept = ws.tabs.filter((t) => t.type !== "diagram");
+  const tabs: SavedTab[] = kept.flatMap((t): SavedTab[] =>
     t.type === "query"
-      ? { type: "query", title: t.title, text: editors.get(t.id)?.text() ?? hiddenEditorText.get(t.id) ?? t.initialText }
-      : { type: "object", database: t.database, kind: t.kind, name: t.name },
+      ? [{ type: "query", title: t.title, text: editors.get(t.id)?.text() ?? hiddenEditorText.get(t.id) ?? t.initialText }]
+      : t.type === "object"
+        ? [{ type: "object", database: t.database, kind: t.kind, name: t.name }]
+        : [],
   );
-  return { version: 1, database: ws.database, activeIndex: ws.tabs.findIndex((t) => t.id === ws.activeId), tabs };
+  return { version: 1, database: ws.database, activeIndex: kept.findIndex((t) => t.id === ws.activeId), tabs };
 }
 
 export async function flushWorkspace() {

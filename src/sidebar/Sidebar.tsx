@@ -5,7 +5,8 @@ import { fmtShortcut } from "../lib/platform";
 import { getSettings, updateSettings, useSettings } from "../lib/settings";
 import { uiActions } from "../lib/ui";
 import { refreshAll } from "../lib/refresh";
-import { openObject, setDatabase, useWorkspace } from "../lib/workspace";
+import { openDiagram, openObject, setDatabase, useWorkspace } from "../lib/workspace";
+import { openFeature } from "../features/host";
 import { openQuery } from "../editor/actions";
 import { ChevronIcon, DatabaseIcon, FilterIcon, RefreshIcon } from "../shell/Icons";
 import { Highlighted, KindIcon } from "../shell/KindIcon";
@@ -150,6 +151,14 @@ export function Sidebar({ info }: { info: SessionInfo }) {
         { label: "Copy SELECT Statement", onSelect: () => copy(select) },
       );
     }
+    if (obj.kind === "table") {
+      items.push(
+        "separator",
+        { label: "Export Table…", onSelect: () => openFeature({ kind: "export", database: obj.database, tables: [obj.name] }) },
+        { label: "Sync Table…", onSelect: () => openFeature({ kind: "sync", database: obj.database, tables: [obj.name] }) },
+      );
+    }
+    items.push("separator", ...databaseItems(obj.database));
     items.push("separator", { label: "Refresh", hint: fmtShortcut("Ctrl+R"), onSelect: () => refreshAll() });
     return items;
   }
@@ -344,6 +353,17 @@ export function Sidebar({ info }: { info: SessionInfo }) {
 }
 
 /** Used by the database picker: remember the choice and tell the sidebar. */
+/** Database-wide actions, in the sidebar's menus and (for the current database) the command palette. */
+export function databaseItems(database: string): MenuItem[] {
+  return [
+    { label: "Show Diagram", onSelect: () => openDiagram(database, "er") },
+    { label: "Design Schema…", onSelect: () => openDiagram(database, "design") },
+    { label: "Export Database…", onSelect: () => openFeature({ kind: "export", database }) },
+    { label: "Sync Database…", onSelect: () => openFeature({ kind: "sync", database }) },
+    { label: "Back Up Regularly…", onSelect: () => openFeature({ kind: "backup", database }) },
+  ];
+}
+
 export function chooseDatabase(name: string) {
   setDatabase(name);
 }

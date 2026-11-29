@@ -21,7 +21,17 @@ export interface QueryTab {
   preview: false;
 }
 
-export type Tab = ObjectTab | QueryTab;
+/** ER diagram ("er") of a database, or the drag-and-drop schema designer ("design"). Not restored after a restart. */
+export interface DiagramTab {
+  id: string;
+  type: "diagram";
+  database: string;
+  mode: "er" | "design";
+  title: string;
+  preview: false;
+}
+
+export type Tab = ObjectTab | QueryTab | DiagramTab;
 
 interface WorkspaceState {
   /** The database the sidebar shows and queries run in. */
@@ -161,6 +171,25 @@ export function newQueryTab(initialText = "") {
     type: "query",
     title: `Query ${++queryCounter}`,
     initialText,
+    preview: false,
+  };
+  insertTab(tab);
+  return tab.id;
+}
+
+/** Open (or focus) the ER diagram or schema designer for a database. */
+export function openDiagram(database: string, mode: "er" | "design") {
+  const same = state.tabs.find((t): t is DiagramTab => t.type === "diagram" && t.database === database && t.mode === mode);
+  if (same) {
+    set({ ...state, activeId: same.id });
+    return same.id;
+  }
+  const tab: DiagramTab = {
+    id: `tab-${++counter}`,
+    type: "diagram",
+    database,
+    mode,
+    title: mode === "er" ? `${database} – Diagram` : `${database} – Designer`,
     preview: false,
   };
   insertTab(tab);

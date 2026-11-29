@@ -27,6 +27,8 @@ import { applyTheme, resolveTheme } from "./themes";
 const QueryView = lazy(() => import("./workspace/QueryView").then((m) => ({ default: m.QueryView })));
 const AiPane = lazy(() => import("./ai/AiPane").then((m) => ({ default: m.AiPane })));
 const TableView = lazy(() => import("./workspace/TableView").then((m) => ({ default: m.TableView })));
+const DiagramView = lazy(() => import("./features/diagram/DiagramView").then((m) => ({ default: m.DiagramView })));
+import { FeatureHost } from "./features/host";
 import { TabStrip } from "./workspace/TabStrip";
 import { DatabaseIcon } from "./shell/Icons";
 import { shutdown as stopClaude } from "./lib/claude";
@@ -230,6 +232,7 @@ export function App() {
       {settingsOpen && <SettingsPage onClose={() => setSettingsOpen(false)} />}
       {aboutOpen && <AboutDialog onClose={() => setAboutOpen(false)} />}
       <UpdateNotice />
+      {session.status === "open" && <FeatureHost key={session.info.sessionId} info={session.info} />}
       {switcher && <ConnectionSwitcher initialMode={switcher} onClose={() => setSwitcher(null)} />}
       {overlay === "databases" && sessionId && (
         <DatabasePicker sessionId={sessionId} onClose={() => setOverlay(null)} />
@@ -248,7 +251,13 @@ function CenterContent({ info, fallback }: { info: SessionInfo; fallback: ReactN
   if (!tab) return <>{fallback}</>;
   return (
     <Suspense fallback={<div className="results-note">Loading…</div>}>
-      {tab.type === "query" ? <QueryView key={tab.id} info={info} tab={tab} /> : <TableView key={tab.id} info={info} tab={tab} />}
+      {tab.type === "query" ? (
+        <QueryView key={tab.id} info={info} tab={tab} />
+      ) : tab.type === "diagram" ? (
+        <DiagramView key={tab.id} info={info} tab={tab} />
+      ) : (
+        <TableView key={tab.id} info={info} tab={tab} />
+      )}
     </Suspense>
   );
 }

@@ -44,7 +44,9 @@ function state() {
           preview: t.preview || undefined,
           unsavedEdits: pendingCount(t.id) || undefined,
         }
-      : { position: i + 1, active: t.id === ws.activeId, type: "sql editor", title: t.title, text: clip(editorText(t.id, t.initialText), 4000) },
+      : t.type === "diagram"
+        ? { position: i + 1, active: t.id === ws.activeId, type: t.mode === "er" ? "er diagram" : "schema designer", database: t.database }
+        : { position: i + 1, active: t.id === ws.activeId, type: "sql editor", title: t.title, text: clip(editorText(t.id, t.initialText), 4000) },
   );
   const active = activeTab();
   const run = active ? getRunState(active.id) : null;

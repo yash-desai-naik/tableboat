@@ -6,7 +6,8 @@ import { disconnect, type SessionState } from "./session";
 import { uiActions } from "./ui";
 import { refreshAll } from "./refresh";
 import { cancelActiveRun, focusActiveEditor, formatActive, openQuery, runAll, runCurrent } from "../editor/actions";
-import { activateTabAt, cycleTab, getWorkspace, keepTab } from "./workspace";
+import { activateTabAt, cycleTab, getWorkspace, keepTab, openDiagram } from "./workspace";
+import { openFeature } from "../features/host";
 import { requestCloseAll, requestCloseOthers, requestCloseTab } from "./tabs";
 import { tableActions } from "./edits";
 import { getSettings, updateSettings, type Density, type Settings, type Theme } from "./settings";
@@ -185,7 +186,21 @@ export function buildCommands(ctx: CommandContext): Command[] {
         { id: "connection.exportFile", category: "Connection", title: "Export Connections to File…", run: () => connectionActions.exportFile() },
       ];
 
+  // Database tools (diagram, designer, export, sync, backups) for the database the sidebar shows.
+  const db = getWorkspace().database;
+  const databaseCommands: Command[] =
+    connected && db
+      ? [
+          { id: "database.diagram", category: "Database", title: "Show Diagram", run: () => openDiagram(db, "er") },
+          { id: "database.design", category: "Database", title: "Design Schema…", run: () => openDiagram(db, "design") },
+          { id: "database.export", category: "Database", title: "Export Database…", run: () => openFeature({ kind: "export", database: db }) },
+          { id: "database.sync", category: "Database", title: "Sync Tables Between Connections…", run: () => openFeature({ kind: "sync", database: db }) },
+          { id: "database.backup", category: "Database", title: "Scheduled Backups…", run: () => openFeature({ kind: "backup", database: db }) },
+        ]
+      : [];
+
   return [
+    ...databaseCommands,
     {
       id: "palette.show",
       category: "Help",

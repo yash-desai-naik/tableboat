@@ -2,6 +2,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod ai;
+mod cmd_backup;
+mod cmd_export;
+mod cmd_schema;
+mod cmd_sync;
 mod commands;
 mod settings;
 mod state;
@@ -172,6 +176,14 @@ fn main() {
             state::open_settings_file,
             state::app_paths,
             state::open_app_folder,
+            // Schema: ER diagram and designer (cmd_schema.rs).
+            cmd_schema::schema_load,
+            // Export of tables and databases (cmd_export.rs).
+            cmd_export::export_database,
+            // Sync between connections (cmd_sync.rs).
+            cmd_sync::sync_plan,
+            // Scheduled backups (cmd_backup.rs).
+            cmd_backup::backup_list,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Tableboat");

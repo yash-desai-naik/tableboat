@@ -3,7 +3,7 @@ import { activateTab, keepTab, useWorkspace } from "../lib/workspace";
 import { hasPending, useAnyEditVersion } from "../lib/edits";
 import { requestCloseAll, requestCloseOthers, requestCloseTab } from "../lib/tabs";
 import { fmtShortcut } from "../lib/platform";
-import { CloseSmallIcon, CommandIcon } from "../shell/Icons";
+import { CloseSmallIcon, CommandIcon, DatabaseIcon } from "../shell/Icons";
 import { KindIcon } from "../shell/KindIcon";
 import { Menu, type MenuItem } from "../shell/Menu";
 
@@ -55,11 +55,15 @@ export function TabStrip() {
     );
   }
 
-  const title = (t: (typeof ws.tabs)[number]) => (t.type === "query" ? t.title : t.name);
+  const title = (t: (typeof ws.tabs)[number]) => (t.type === "object" ? t.name : t.title);
   const icon = (t: (typeof ws.tabs)[number]) =>
     t.type === "query" ? (
       <span className="kind-icon kind-query">
         <CommandIcon size={13} />
+      </span>
+    ) : t.type === "diagram" ? (
+      <span className="kind-icon kind-query">
+        <DatabaseIcon size={13} />
       </span>
     ) : (
       <KindIcon kind={t.kind} size={13} />
@@ -83,7 +87,7 @@ export function TabStrip() {
             role="tab"
             aria-selected={tab.id === ws.activeId}
             className={["tab", tab.id === ws.activeId ? "active" : "", tab.preview ? "preview" : ""].join(" ")}
-            title={tab.type === "query" ? tab.title : `${tab.database}.${tab.name}${tab.preview ? " (preview – double-click to keep)" : ""}`}
+            title={tab.type !== "object" ? tab.title : `${tab.database}.${tab.name}${tab.preview ? " (preview – double-click to keep)" : ""}`}
             onMouseDown={(e) => {
               if (e.button === 0) activateTab(tab.id);
             }}

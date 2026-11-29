@@ -1,3 +1,4 @@
+pub mod backup;
 pub mod edit;
 pub mod export;
 pub mod meta;
@@ -7,9 +8,11 @@ pub mod mongo_shell;
 pub mod mysql;
 pub mod query;
 pub mod results;
+pub mod schema;
 pub mod split;
 pub mod sqlite;
 pub mod ssh;
+pub mod sync;
 
 use crate::conn::model::{Connection, Engine, Secrets};
 use serde::Serialize;
