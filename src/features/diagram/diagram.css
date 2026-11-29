@@ -1,0 +1,484 @@
+/* ER diagram and schema designer: one canvas, table cards over a layer of relationship lines. */
+
+.dg-view {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+.dg-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.dg-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.dg-banner {
+  flex: none;
+  padding: 5px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-chrome);
+  color: var(--text-2);
+  font-size: var(--fs-md);
+}
+
+.dg-match-count {
+  flex: none;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+/* ---------- canvas ---------- */
+
+.dg-canvas {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  outline: none;
+  cursor: default;
+  touch-action: none;
+  user-select: none;
+  background-color: var(--bg);
+  background-image: radial-gradient(circle, var(--border) 1px, transparent 1.2px);
+}
+.dg-canvas.panning,
+.dg-canvas.panning * {
+  cursor: grab !important;
+}
+
+.dg-world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+
+.dg-lines {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+}
+.dg-edge-line,
+.dg-edge-mark {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 1.3;
+  pointer-events: none;
+}
+.dg-edge-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 10;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.dg-edge.hl .dg-edge-line,
+.dg-edge.hl .dg-edge-mark {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.dg-edge.dim {
+  opacity: 0.25;
+}
+.dg-link-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+  pointer-events: none;
+}
+
+/* ---------- table cards ---------- */
+
+.dg-card {
+  position: absolute;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-raised);
+  color: var(--text);
+  overflow: hidden;
+  cursor: default;
+}
+.dg-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background: var(--kind-table);
+}
+.dg-card.view::before {
+  background: var(--kind-view);
+}
+.dg-card.sel {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft), var(--shadow-raised);
+}
+.dg-card.match .dg-card-head {
+  background: var(--search-match);
+}
+.dg-card.dim {
+  opacity: 0.4;
+}
+.dg-card.dragging {
+  z-index: 1;
+  opacity: 0.92;
+}
+.dg-card.added {
+  border-color: var(--success);
+}
+.dg-card.changed {
+  border-color: var(--warning);
+}
+
+.dg-card-head {
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dg-card-icon {
+  flex: none;
+  display: grid;
+  color: var(--kind-table);
+}
+.dg-card.view .dg-card-icon {
+  color: var(--kind-view);
+}
+.dg-card-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dg-col {
+  position: relative;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px 0 6px;
+  font-size: var(--fs-md);
+  white-space: nowrap;
+}
+.dg-col:last-child {
+  margin-bottom: 6px;
+}
+.dg-col.added {
+  background: var(--edit-added);
+}
+.dg-col.empty {
+  color: var(--text-3);
+}
+.dg-key {
+  flex: none;
+  width: 18px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.dg-key.pk {
+  color: var(--warning);
+}
+.dg-key.fk {
+  color: var(--accent);
+}
+.dg-col-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dg-col-name.nn {
+  font-weight: 600;
+}
+.dg-col-type {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+.dg-link-dot {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: 50%;
+  border: 1.5px solid var(--accent);
+  background: var(--surface-raised);
+  opacity: 0;
+  cursor: crosshair;
+}
+.dg-col:hover .dg-link-dot {
+  opacity: 1;
+}
+.dg-col:hover {
+  background: var(--bg-hover);
+}
+
+/* ---------- zoom controls ---------- */
+
+.dg-zoom {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-raised);
+}
+.dg-zoom .icon-btn {
+  font-size: 15px;
+}
+.dg-zoom-pct {
+  min-width: 44px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+
+.dg-empty {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-3);
+}
+.dg-empty p {
+  margin: 0;
+}
+
+/* ---------- changes (generated SQL) ---------- */
+
+.dg-changes {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border);
+  background: var(--bg-chrome);
+}
+.dg-changes.open {
+  height: min(220px, 40%);
+}
+.dg-changes-head {
+  flex: none;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.dg-changes-title {
+  font-weight: 600;
+  font-size: var(--fs-md);
+}
+.dg-changes-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 12px 10px;
+  user-select: text;
+}
+.dg-changes-body p {
+  margin: 0;
+}
+.dg-warning {
+  padding: 4px 8px;
+  border-left: 3px solid var(--warning);
+  background: var(--warning-bg);
+  font-size: var(--fs-md);
+}
+.dg-sql {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--fs-md);
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+}
+.dg-sql-confirm {
+  max-height: 46vh;
+  overflow: auto;
+}
+.dg-sql-failed {
+  border-color: var(--danger);
+}
+
+/* ---------- inspector (designer side panel) ---------- */
+
+.dg-inspector {
+  flex: none;
+  width: 400px;
+  max-width: 50%;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-left: 1px solid var(--border);
+  background: var(--bg-sidebar);
+}
+.dg-insp-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 8px 8px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-sidebar);
+}
+.dg-insp-title {
+  font-weight: 600;
+}
+.dg-insp-name {
+  font-weight: 600;
+}
+.dg-insp-note {
+  margin: 4px 10px;
+}
+.dg-insp-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 10px 10px;
+}
+.dg-insp-section p {
+  margin: 0;
+}
+.dg-insp-label {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.dg-cols-head,
+.dg-col-edit {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.1fr) 18px 18px 18px minmax(0, 0.9fr) auto;
+  align-items: center;
+  gap: 4px;
+}
+.dg-cols-head {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+.dg-col-edit .input {
+  height: 24px;
+  padding: 0 5px;
+}
+.dg-col-edit input[type="checkbox"] {
+  margin: 0;
+  justify-self: center;
+}
+.dg-col-edit.added .input:first-child {
+  border-color: var(--success);
+}
+.dg-col-comment {
+  grid-column: 1 / -2;
+  margin-bottom: 4px;
+  font-size: var(--fs-sm);
+}
+.dg-col-actions {
+  display: flex;
+}
+.dg-add {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+.dg-fk-edit {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+.dg-fk-text {
+  grid-column: 1 / -2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-md);
+}
+.dg-fk-edit > .icon-btn {
+  grid-column: 3;
+  grid-row: 1;
+}
+.dg-fk-action {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+.dg-fk-action .input {
+  height: 24px;
+  padding: 0 4px;
+}
+.dg-ix-edit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 4px;
+}
+.dg-ix-edit .input {
+  height: 24px;
+  padding: 0 5px;
+}
+
+/* A name field whose typed name is taken (not applied until it's free). */
+.input.dg-name-taken,
+.input.dg-name-taken:focus {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 1px var(--danger);
+}
