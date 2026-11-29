@@ -390,6 +390,17 @@ pub async fn columns(session: &SessionHandle, database: &str) -> Result<HashMap<
 
 // ---------- one table's columns (editing) ----------
 
+/// A computed column, from information_schema.COLUMNS.EXTRA: "VIRTUAL GENERATED" or
+/// "STORED GENERATED" (MySQL 5.7+, MariaDB 10.2+), "VIRTUAL" or "PERSISTENT" (older MariaDB).
+/// Not MySQL 8's "DEFAULT_GENERATED", which only means the default is an expression
+/// (`DEFAULT CURRENT_TIMESTAMP`, `DEFAULT (uuid())`): that column holds ordinary data.
+pub fn mysql_generated(extra: &str) -> bool {
+    extra
+        .split_ascii_whitespace()
+        .any(|w| matches!(w.to_ascii_lowercase().as_str(), "virtual" | "stored" | "persistent"))
+}
+
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TableColumn {
@@ -433,7 +444,7 @@ pub async fn table_columns(session: &SessionHandle, database: &str, table: &str)
                         default,
                         primary_key: key.eq_ignore_ascii_case("PRI"),
                         auto_increment: extra.contains("auto_increment"),
-                        generated: extra.contains("generated"),
+                        generated: mysql_generated(&extra),
                         binary: matches!(
                             dt.as_str(),
                             "binary" | "varbinary" | "tinyblob" | "blob" | "mediumblob" | "longblob" | "bit" | "geometry"

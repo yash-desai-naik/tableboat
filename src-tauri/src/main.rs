@@ -178,12 +178,28 @@ fn main() {
             state::open_app_folder,
             // Schema: ER diagram and designer (cmd_schema.rs).
             cmd_schema::schema_load,
+            cmd_schema::schema_plan,
+            cmd_schema::schema_apply,
+            cmd_schema::schema_save_file,
             // Export of tables and databases (cmd_export.rs).
-            cmd_export::export_database,
+            cmd_export::export_targets,
+            cmd_export::export_run,
+            cmd_export::export_cancel,
+            cmd_export::export_reveal,
             // Sync between connections (cmd_sync.rs).
+            cmd_sync::sync_open,
+            cmd_sync::sync_close,
             cmd_sync::sync_plan,
+            cmd_sync::sync_apply,
+            cmd_sync::sync_cancel,
+            cmd_sync::sync_open_backups,
             // Scheduled backups (cmd_backup.rs).
             cmd_backup::backup_list,
+            cmd_backup::backup_save,
+            cmd_backup::backup_delete,
+            cmd_backup::backup_run,
+            cmd_backup::backup_open_folder,
+            cmd_backup::backup_log,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Tableboat");
