@@ -1,0 +1,132 @@
+/* Scheduled Backups dialog (BackupDialog.tsx). */
+
+.bk-list {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-popup);
+  background: var(--bg);
+}
+
+.bk-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.bk-row:last-child {
+  border-bottom: 0;
+}
+
+.bk-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bk-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.bk-meta {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.bk-ok {
+  color: var(--success);
+}
+.bk-failed {
+  color: var(--danger);
+}
+.bk-progress {
+  color: var(--accent);
+}
+
+/* The last error in full, selectable for copying. */
+.bk-error {
+  margin-top: 4px;
+  padding: 6px 8px;
+  border-radius: var(--radius-control);
+  background: var(--danger-bg);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.bk-confirm {
+  margin-top: 6px;
+  align-items: center;
+}
+
+.bk-actions {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.bk-icon {
+  color: var(--text-2);
+}
+
+.bk-empty {
+  padding: 24px;
+  text-align: center;
+}
+.bk-empty p {
+  margin: 0 0 4px;
+}
+
+.bk-log {
+  max-height: 220px;
+  margin: 0;
+  padding: 8px 10px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--bg);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+/* Form */
+
+.form-row.bk-top {
+  align-items: start;
+}
+.form-row.bk-top .form-label {
+  padding-top: 4px;
+}
+
+.bk-dbs {
+  max-height: 140px;
+  overflow: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 4px 0;
+}
+.bk-dbs .mono-text {
+  font-family: var(--font-mono);
+  font-size: var(--fs-md);
+}
+
+.bk-days {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--control-fill);
+}
+.bk-days .seg {
+  flex: 1;
+}

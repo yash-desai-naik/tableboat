@@ -77,6 +77,18 @@ tb settings set darkTheme tokyo-night
 
 A light theme can't be set as `darkTheme` (or the other way round): `tb` refuses it and lists the valid ids.
 
+## Scheduled backups
+
+Backup jobs are made in the app (**Database › Scheduled Backups…**, or right-click a database ›
+**Back Up Regularly…**). The OS scheduler runs `tb backup run <id>` for each enabled job, so
+backups happen with the app closed. See [BACKUP.md](BACKUP.md).
+
+| Command | |
+|---|---|
+| `tb backup list` (`ls`) | the jobs: connection, databases, schedule, last run (UTC), result, size, id |
+| `tb backup run <job>` | run a job now (name, any unique part of it, or id); prints one line per database. Exit code 1 if any database failed |
+| `tb backup log [-n 20]` | the newest lines of the run log (scheduled and manual runs) |
+
 ## Ask Claude
 
 ```
@@ -119,5 +131,7 @@ Options:
 ## Environment
 
 - `TABLEBOAT_PASSWORD`: the password for a connection that asks every time, when there's no console.
-- `TABLEBOAT_DATA_DIR`: use another data folder (tests, a portable copy).
+- `TABLEBOAT_DATA_DIR`: use another data folder (tests, a portable copy). Backup jobs saved with it
+  set are not given a scheduled task (the task wouldn't know the folder); run them with `tb backup run`.
+- `TABLEBOAT_NO_SCHEDULER`: save backup jobs without creating or removing scheduled tasks.
 - `NO_COLOR` or `--no-color`: no colours.

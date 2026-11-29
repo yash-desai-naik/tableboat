@@ -12,6 +12,7 @@ Examples:
   tb query \"local db\" -i report.sql -f csv > report.csv
   tb export \"local db\" orders -o orders.xlsx
   tb dump \"local db\" -o inventory.sql                whole database as a SQL script
+  tb backup list                                   scheduled backups and their last result
   tb ask -c \"local db\" \"which tables reference users?\"
   tb ask -c logs-db --with \"local db\" \"compare yesterday's errors with new signups\"
 
@@ -60,6 +61,9 @@ pub enum Command {
     Export(ExportArgs),
     /// Export a whole database: a SQL script (MySQL, SQLite) or a folder of JSON files (MongoDB)
     Dump(DumpArgs),
+    /// Scheduled local backups: list the jobs, run one now, show the run log
+    #[command(subcommand)]
+    Backup(BackupCmd),
     /// Ask Claude Code about your data (the same tools as the app's Claude pane)
     Ask(AskArgs),
     /// Open the Tableboat app, optionally on a connection
@@ -271,6 +275,24 @@ pub struct DumpArgs {
     /// Structure only, no rows
     #[arg(long)]
     pub no_data: bool,
+}
+
+#[derive(Subcommand)]
+pub enum BackupCmd {
+    /// The backup jobs (made in the app), their schedule and last result
+    #[command(visible_alias = "ls")]
+    List(ListArgs),
+    /// Run a job now (what the scheduled task runs). Exit code 1 if any database failed
+    Run {
+        /// The job's name (any unique part of it) or id
+        job: String,
+    },
+    /// The newest lines of the backup run log
+    Log {
+        /// How many lines
+        #[arg(short = 'n', long, default_value_t = 20)]
+        lines: usize,
+    },
 }
 
 #[derive(Args)]

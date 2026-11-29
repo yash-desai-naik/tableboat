@@ -3,13 +3,14 @@
 //! projects, and works whether or not the app is open.
 
 mod ask;
+mod backup;
 mod cli;
 mod cmds;
 mod out;
 mod term;
 
 use clap::Parser;
-use cli::{Cli, Command, ConnCmd};
+use cli::{BackupCmd, Cli, Command, ConnCmd};
 use std::process::ExitCode;
 
 #[tokio::main]
@@ -47,6 +48,11 @@ async fn run(command: Command) -> Result<ExitCode, String> {
         Command::Query(a) => cmds::query(&ctx, a).await?,
         Command::Export(a) => cmds::export(&ctx, a).await?,
         Command::Dump(a) => cmds::dump(&ctx, a).await?,
+        Command::Backup(b) => match b {
+            BackupCmd::List(a) => backup::list(&ctx, a.format)?,
+            BackupCmd::Run { job } => backup::run(&ctx, &job).await?,
+            BackupCmd::Log { lines } => backup::log(lines)?,
+        },
         Command::Ask(a) => ask::ask(&ctx, a).await?,
         Command::Open { connection } => cmds::open(&ctx, connection.as_deref())?,
         Command::Settings { cmd } => cmds::settings(cmd)?,

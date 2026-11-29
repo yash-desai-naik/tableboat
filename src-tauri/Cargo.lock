@@ -5585,6 +5585,7 @@ dependencies = [
  "clap",
  "csv",
  "dirs",
+ "flate2",
  "frizbee",
  "futures-util",
  "keyring-core",

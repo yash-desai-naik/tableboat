@@ -51,6 +51,8 @@ mongodb = "3.10"
 base64 = "0.22"
 # Already in the build: %APPDATA% without needing Tauri (the `tb` command line).
 dirs = "7"
+# Already in the build (via russh): .gz output for scheduled backups.
+flate2 = "1"
 # The `tb` command line's arguments and help.
 clap = { version = "4", features = ["derive"] }
 # Updates from GitHub releases, signature-checked against the key in tauri.conf.json.
