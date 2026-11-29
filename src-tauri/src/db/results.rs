@@ -572,6 +572,184 @@ pub fn export_file(
     Ok(count)
 }
 
+// ---------- streamed exports (one table to one file, page by page) ----------
+
+/// The file formats `RowWriter` streams.
+#[derive(Debug, Clone)]
+pub enum RowFormat {
+    /// CSV with any one-byte delimiter (a UTF-8 BOM first, so Excel reads non-ASCII text).
+    Csv { delimiter: u8, header: bool },
+    /// A JSON array of objects, one per line.
+    Json,
+    /// One JSON object per line (JSON Lines).
+    JsonLines,
+    Markdown,
+    /// Multi-row INSERT statements.
+    Insert { dialect: Dialect, table: String, rows_per_statement: usize },
+}
+
+/// Writes a table's rows to one file a page at a time, so the whole table is never in memory.
+/// Call `page` for every page (the first page sets the columns, even when it has no rows), then
+/// `finish`.
+pub struct RowWriter<W: std::io::Write> {
+    out: W,
+    format: RowFormat,
+    started: bool,
+    rows: u64,
+}
+
+impl<W: std::io::Write> RowWriter<W> {
+    pub fn new(out: W, format: RowFormat) -> Self {
+        Self { out, format, started: false, rows: 0 }
+    }
+
+    /// Rows written so far.
+    pub fn rows(&self) -> u64 {
+        self.rows
+    }
+
+    /// Append every row of `rs` (in its current view order), up to `limit` rows.
+    pub fn page(&mut self, rs: &ResultSet, limit: Option<usize>) -> std::io::Result<()> {
+        let first = !self.started;
+        self.started = true;
+        let sel = rs.select(None, None);
+        let rows = &sel.rows[..limit.unwrap_or(usize::MAX).min(sel.rows.len())];
+        match &self.format {
+            RowFormat::Csv { delimiter, header } => {
+                let mut w = csv::WriterBuilder::new()
+                    .delimiter(*delimiter)
+                    .terminator(csv::Terminator::CRLF)
+                    .quote_style(csv::QuoteStyle::Necessary)
+                    .from_writer(Vec::new());
+                if first {
+                    self.out.write_all("\u{feff}".as_bytes())?;
+                    if *header {
+                        w.write_record(rs.columns.iter().map(|c| c.name.as_str()))?;
+                    }
+                }
+                for row in rows {
+                    w.write_record((0..rs.columns.len()).map(|c| cell(row, c).unwrap_or("")))?;
+                }
+                let bytes = w.into_inner().map_err(|e| std::io::Error::other(e.to_string()))?;
+                self.out.write_all(&bytes)?;
+            }
+            RowFormat::Json | RowFormat::JsonLines => {
+                let json_lines = matches!(self.format, RowFormat::JsonLines);
+                let keys: Vec<String> = rs.json_keys().iter().map(|k| serde_json::to_string(k).unwrap_or_default()).collect();
+                if first && !json_lines {
+                    self.out.write_all(b"[")?;
+                }
+                let mut text = String::new();
+                for (n, row) in rows.iter().enumerate() {
+                    if json_lines {
+                        text.push('{');
+                    } else {
+                        text.push_str(if self.rows == 0 && n == 0 { "\n  {" } else { ",\n  {" });
+                    }
+                    for (c, col) in rs.columns.iter().enumerate() {
+                        if c > 0 {
+                            text.push_str(if json_lines { "," } else { ", " });
+                        }
+                        text.push_str(&keys[c]);
+                        text.push_str(if json_lines { ":" } else { ": " });
+                        text.push_str(&json_value(col, cell(row, c)));
+                    }
+                    text.push('}');
+                    if json_lines {
+                        text.push('\n');
+                    }
+                }
+                self.out.write_all(text.as_bytes())?;
+            }
+            RowFormat::Markdown => {
+                let esc = |s: &str| s.replace('|', "\\|").replace("\r\n", "<br>").replace('\n', "<br>");
+                let mut text = String::new();
+                if first {
+                    text.push_str(&format!("| {} |\n", rs.columns.iter().map(|c| esc(&c.name)).collect::<Vec<_>>().join(" | ")));
+                    text.push_str(&format!(
+                        "| {} |\n",
+                        rs.columns.iter().map(|c| if c.numeric { "---:" } else { "---" }).collect::<Vec<_>>().join(" | ")
+                    ));
+                }
+                for row in rows {
+                    text.push_str(&format!(
+                        "| {} |\n",
+                        (0..rs.columns.len()).map(|c| esc(cell(row, c).unwrap_or("NULL"))).collect::<Vec<_>>().join(" | ")
+                    ));
+                }
+                self.out.write_all(text.as_bytes())?;
+            }
+            RowFormat::Insert { dialect, table, rows_per_statement } => {
+                if !rows.is_empty() {
+                    let part = Selection { rows: rows.to_vec(), cols: sel.cols.clone(), idx: sel.idx[..rows.len()].to_vec() };
+                    self.out.write_all(insert_statements(rs, &part, *dialect, table, *rows_per_statement).as_bytes())?;
+                }
+            }
+        }
+        self.rows += rows.len() as u64;
+        Ok(())
+    }
+
+    /// Close the file's structure (the JSON array) and flush. Returns the writer.
+    pub fn finish(mut self) -> std::io::Result<W> {
+        if matches!(self.format, RowFormat::Json) {
+            self.out.write_all(match (self.started, self.rows) {
+                (false, _) => b"[]\n" as &[u8],
+                (true, 0) => b"]\n",
+                _ => b"\n]\n",
+            })?;
+        }
+        self.out.flush()?;
+        Ok(self.out)
+    }
+}
+
+/// Rows a worksheet holds below its header row.
+pub const XLSX_MAX_ROWS: usize = 1_048_575;
+/// Characters a worksheet cell holds.
+const XLSX_MAX_TEXT: usize = 32_767;
+
+/// The bold header row of a worksheet.
+pub fn xlsx_header(sheet: &mut rust_xlsxwriter::Worksheet, rs: &ResultSet) -> Result<(), String> {
+    let bold = rust_xlsxwriter::Format::new().set_bold();
+    for (i, c) in rs.columns.iter().enumerate() {
+        sheet.write_string_with_format(0, i as u16, &c.name, &bold).map_err(|e| e.to_string())?;
+    }
+    sheet.set_freeze_panes(1, 0).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+/// Write the rows of `rs` to a worksheet from sheet row `first_row` (1 = just below the header),
+/// at most `limit` rows. Numbers Excel can hold exactly become numbers; text longer than a cell
+/// holds is cut. Returns (rows written, whether any text was cut).
+pub fn xlsx_rows(sheet: &mut rust_xlsxwriter::Worksheet, rs: &ResultSet, first_row: u32, limit: usize) -> Result<(usize, bool), String> {
+    let sel = rs.select(None, None);
+    let mut cut = false;
+    let rows = &sel.rows[..limit.min(sel.rows.len())];
+    for (r, row) in rows.iter().enumerate() {
+        let r = first_row + r as u32;
+        for (c, col) in rs.columns.iter().enumerate() {
+            let Some(v) = cell(row, c) else { continue };
+            // Excel keeps 15 significant digits; longer numbers stay text so they aren't rounded.
+            let digits = v.bytes().filter(|b| b.is_ascii_digit()).count();
+            if col.numeric && is_plain_number(v) && digits <= 15 {
+                if let Ok(n) = v.parse::<f64>() {
+                    sheet.write_number(r, c as u16, n).map_err(|e| e.to_string())?;
+                    continue;
+                }
+            }
+            let text = if v.chars().count() > XLSX_MAX_TEXT {
+                cut = true;
+                v.chars().take(XLSX_MAX_TEXT).collect::<String>()
+            } else {
+                v.to_string()
+            };
+            sheet.write_string(r, c as u16, text).map_err(|e| e.to_string())?;
+        }
+    }
+    Ok((rows.len(), cut))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

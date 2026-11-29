@@ -158,6 +158,13 @@ export function Sidebar({ info }: { info: SessionInfo }) {
         { label: "Sync Table…", onSelect: () => openFeature({ kind: "sync", database: obj.database, tables: [obj.name] }) },
       );
     }
+    if (obj.kind === "view") {
+      // A view exports its rows (or its CREATE VIEW in a SQL script).
+      items.push("separator", {
+        label: "Export View…",
+        onSelect: () => openFeature({ kind: "export", database: obj.database, tables: [obj.name] }),
+      });
+    }
     items.push("separator", ...databaseItems(obj.database));
     items.push("separator", { label: "Refresh", hint: fmtShortcut("Ctrl+R"), onSelect: () => refreshAll() });
     return items;
