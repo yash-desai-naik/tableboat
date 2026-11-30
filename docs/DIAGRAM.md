@@ -26,6 +26,33 @@ Card positions are saved per connection and database whenever you move a card (i
 `state/diagram-<connection id>.json` in the data folder), so the next diagram opens as you left it.
 **Arrange** (the toolbar button left of Export) lays everything out again.
 
+## Choosing the tables to draw
+
+A big database is easier to understand a few tables at a time. The **tables** button in the toolbar
+(it reads e.g. "12 of 312 tables", or "All 30 tables") opens a list on the left:
+
+- Tick or untick tables one by one. A newly ticked table is placed next to a table it's linked to and
+  brought into view.
+- **All** / **None**; with text in the filter box: **Add N matching** and **Only matching** (e.g. type
+  `order` to draw every order table).
+- **+ Related** adds every table linked by a foreign key to the ones drawn now (either direction).
+  Press it again to go one step further out.
+- **Only around** *table* (when a table is selected): just that table and the tables it's linked to.
+- The number after each name is how many tables it's linked to.
+
+Bulk changes arrange the chosen tables again and fit them on screen. **Find table** searches every
+table, also the ones not drawn: Enter adds the match to the diagram and jumps to it.
+
+A database with more than 40 tables opens with nothing drawn and the list open. Smaller ones draw
+everything. The choice is remembered per connection and database (in
+`state/diagram-tables-<connection id>.json`), for the diagram and the designer alike.
+
+In the sidebar, right-click a table and choose **Show in Diagram** to draw just that table and the
+tables it's linked to.
+
+In the designer, tables you add are always drawn. Tables that aren't drawn are still part of the
+design: the generated SQL never drops or changes a table just because it's hidden.
+
 ## Moving around
 
 | | |
@@ -44,7 +71,7 @@ Zoomed out below about 40 %, cards show just their names and lines meet the head
 and lines near the screen are drawn, so large databases (hundreds of tables) stay smooth, and nothing
 runs while you aren't touching the diagram.
 
-**Export** (download button) saves the whole diagram, not just what's on screen, as SVG or PNG in the
+**Export** (download button) saves the tables that are drawn (not just what's on screen), as SVG or PNG in the
 current theme's colours. Very large diagrams are scaled down in the PNG to keep memory use reasonable;
 the SVG is always full size.
 

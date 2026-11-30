@@ -154,6 +154,7 @@ export function Sidebar({ info }: { info: SessionInfo }) {
     if (obj.kind === "table") {
       items.push(
         "separator",
+        { label: "Show in Diagram", onSelect: () => openDiagram(obj.database, "er", [obj.name]) },
         { label: "Export Table…", onSelect: () => openFeature({ kind: "export", database: obj.database, tables: [obj.name] }) },
         { label: "Sync Table…", onSelect: () => openFeature({ kind: "sync", database: obj.database, tables: [obj.name] }) },
       );

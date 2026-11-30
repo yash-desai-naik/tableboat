@@ -482,3 +482,67 @@
   border-color: var(--danger);
   box-shadow: 0 0 0 1px var(--danger);
 }
+
+/* ---------- table picker (left panel) ---------- */
+
+.dg-picker {
+  flex: none;
+  width: 260px;
+  max-width: 40%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border);
+  background: var(--bg-sidebar);
+}
+.dg-picker-tools {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.dg-picker-tools .input {
+  width: 100%;
+}
+.dg-picker-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.dg-picker-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 4px 0;
+}
+.dg-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  cursor: pointer;
+}
+.dg-picker-row:hover {
+  background: var(--bg-hover);
+}
+.dg-picker-row input {
+  margin: 0;
+  flex: none;
+}
+.dg-picker-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dg-picker .link-btn:disabled {
+  color: var(--text-3);
+  cursor: default;
+  text-decoration: none;
+}
+.dg-view .btn.active {
+  background: color-mix(in srgb, var(--accent-fill) 22%, transparent);
+}

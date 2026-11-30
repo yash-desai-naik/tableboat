@@ -12,7 +12,8 @@ import { dialectFor, FK_ACTIONS, schemaApi, type ApplyResult, type ForeignKey, t
 import { Canvas, type CanvasApi, type Status } from "./Canvas";
 import { diagramSvg, svgToPngBase64 } from "./exportImage";
 import { Inspector } from "./Inspector";
-import { autoLayout, type Point } from "./layout";
+import { autoLayout, freeSpot, type Point } from "./layout";
+import { TablePicker } from "./TablePicker";
 import {
   addTable,
   commit,
@@ -20,16 +21,22 @@ import {
   fromLoaded,
   getState,
   loadPositions,
+  loadShown,
   newForeignKeyName,
   redo,
   savePositions,
+  saveShown,
   setForeignKeys,
   subscribe,
   toModel,
   undo,
   update,
+  withRelated,
   type DTable,
 } from "./store";
+
+/** More tables than this and the diagram starts with the table picker instead of drawing them all. */
+const BIG_DATABASE = 40;
 import "./diagram.css";
 
 function useDiagram(tabId: string) {
@@ -74,6 +81,20 @@ function withCurrent(saved: Map<string, Point>, tables: DTable[], positions: Map
   return out;
 }
 
+/**
+ * Which tables a diagram starts with: the saved choice; otherwise all of them, or, for a big
+ * database, none yet with the table picker open.
+ */
+function firstShown(tables: DTable[], saved: string[] | null | undefined): { shown: Set<string> | null; picker: boolean; shownReady: true } {
+  if (saved) {
+    const names = new Set(saved.map((n) => n.toLowerCase()));
+    const shown = new Set(tables.filter((t) => names.has(t.name.toLowerCase())).map((t) => t.key));
+    return { shown, picker: shown.size === 0, shownReady: true };
+  }
+  if (saved === undefined && tables.length > BIG_DATABASE) return { shown: new Set(), picker: true, shownReady: true };
+  return { shown: null, picker: false, shownReady: true };
+}
+
 const loading = new Set<string>();
 
 /**
@@ -86,9 +107,10 @@ async function load(tabId: string, info: SessionInfo, database: string, design: 
   const s = getState(tabId);
   if (!s.loaded) update(tabId, { status: "loading", error: null });
   try {
-    const [model, saved] = await Promise.all([
+    const [model, saved, savedShown] = await Promise.all([
       schemaApi.load(info.sessionId, database),
       loadPositions(info.connection.id, database),
+      loadShown(info.connection.id, database),
     ]);
     let now = getState(tabId);
     let keep = design && now.past.length > 0;
@@ -119,6 +141,7 @@ async function load(tabId: string, info: SessionInfo, database: string, design: 
       future: keep ? now.future : [],
       positions: placeTables(tables, now.positions, withCurrent(saved, now.tables, now.positions)),
       selected: now.selected && tables.some((t) => t.key === now.selected) ? now.selected : null,
+      ...(now.shownReady ? {} : firstShown(tables, savedShown)),
     });
   } catch (err) {
     update(tabId, { status: "error", error: errorText(err) });
@@ -236,6 +259,61 @@ export function DiagramView({ info, tab }: { info: SessionInfo; tab: DiagramTab 
     return m;
   }, [design, s.base, s.tables]);
 
+  // What's drawn: the chosen tables, plus tables added in the designer.
+  const visible = useMemo(
+    () => (s.shown ? s.tables.filter((t) => s.shown!.has(t.key) || status.get(t.key) === "added") : s.tables),
+    [s.tables, s.shown, status],
+  );
+
+  /**
+   * Choose the tables to draw. `arrange` lays the chosen tables out again (for bulk changes);
+   * otherwise tables that weren't drawn before are put in a free spot next to a related one.
+   */
+  const setShown = (next: Set<string> | null, arrange: boolean) => {
+    const st = getState(tabId);
+    const all = next === null || next.size >= st.tables.length;
+    const shown = all ? null : next;
+    const drawn = shown ? st.tables.filter((t) => shown.has(t.key)) : st.tables;
+    let positions = st.positions;
+    if (arrange && drawn.length) {
+      positions = new Map(st.positions);
+      for (const [k, p] of autoLayout(drawn.map((t) => ({ key: t.key, table: t })))) positions.set(k, p);
+    } else if (shown) {
+      const before = st.shown ?? new Set(st.tables.map((t) => t.key));
+      const added = drawn.filter((t) => !before.has(t.key));
+      if (added.length) {
+        positions = new Map(st.positions);
+        const taken = drawn.filter((t) => before.has(t.key)).map((t) => positions.get(t.key)).filter((p): p is Point => !!p);
+        for (const t of added) {
+          const near = [...withRelated(st.tables, [t.key])].map((k) => (k !== t.key && before.has(k) ? positions.get(k) : undefined)).find(Boolean);
+          const p = freeSpot(taken, near);
+          positions.set(t.key, p);
+          taken.push(p);
+        }
+      }
+    }
+    update(tabId, { shown, positions });
+    saveShown(info.connection.id, tab.database, shown ? drawn.map((t) => t.name) : null);
+    if (positions !== st.positions) savePos(positions);
+    if (arrange) window.setTimeout(() => canvas.current?.fit(), 0);
+    else if (shown && st.shown) {
+      // One table ticked: bring it into view.
+      const added = drawn.filter((t) => !st.shown!.has(t.key));
+      if (added.length === 1) window.setTimeout(() => canvas.current?.centerOn(added[0].key), 0);
+    }
+  };
+
+  // "Show in Diagram" on a table: that table and the tables it's linked to.
+  useEffect(() => {
+    if (s.status !== "ready" || !tab.focus?.length) return;
+    const names = new Set(tab.focus.map((n) => n.toLowerCase()));
+    const keys = s.tables.filter((t) => names.has(t.name.toLowerCase())).map((t) => t.key);
+    if (!keys.length) return;
+    setShown(withRelated(s.tables, keys), true);
+    update(tabId, { selected: keys[0] });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab.focusSeq, s.status === "ready"]);
+
   const savePos = (positions: Map<string, Point>) => {
     const byName = new Map<string, Point>();
     for (const t of getState(tabId).tables) {
@@ -256,12 +334,16 @@ export function DiagramView({ info, tab }: { info: SessionInfo; tab: DiagramTab 
     if (!matches.length) return;
     const i = (((matchIndex + step) % matches.length) + matches.length) % matches.length;
     setMatchIndex(i);
-    canvas.current?.centerOn(matches[i].key);
+    const shown = getState(tabId).shown;
+    if (shown && !shown.has(matches[i].key)) setShown(new Set([...shown, matches[i].key]), false);
+    const key = matches[i].key;
+    window.setTimeout(() => canvas.current?.centerOn(key), 0);
     update(tabId, { selected: matches[i].key });
   };
 
   const relayout = () => {
-    const positions = autoLayout(s.tables.map((t) => ({ key: t.key, table: t })));
+    const positions = new Map(s.positions);
+    for (const [k, p] of autoLayout(visible.map((t) => ({ key: t.key, table: t })))) positions.set(k, p);
     update(tabId, { positions });
     savePos(positions);
     window.setTimeout(() => canvas.current?.fit(), 0);
@@ -269,7 +351,7 @@ export function DiagramView({ info, tab }: { info: SessionInfo; tab: DiagramTab 
 
   async function exportImage(kind: "svg" | "png") {
     const el = document.querySelector(".dg-canvas") as HTMLElement | null;
-    if (!el || !s.tables.length) return;
+    if (!el || !visible.length) return;
     const path = await saveFile({
       title: kind === "svg" ? "Export diagram as SVG" : "Export diagram as PNG",
       defaultPath: `${tab.database}-diagram.${kind}`,
@@ -277,7 +359,7 @@ export function DiagramView({ info, tab }: { info: SessionInfo; tab: DiagramTab 
     });
     if (!path) return;
     try {
-      const { svg, width, height } = diagramSvg(s.tables, s.positions, el);
+      const { svg, width, height } = diagramSvg(visible, s.positions, el);
       if (kind === "svg") await schemaApi.saveText(path, svg);
       else await schemaApi.saveBase64(path, await svgToPngBase64(svg, width, height));
       setNotice(`Saved ${path}`);
@@ -361,6 +443,13 @@ export function DiagramView({ info, tab }: { info: SessionInfo; tab: DiagramTab 
           />
           {query && <span className="dg-match-count">{matches.length ? `${Math.max(0, matchIndex) + 1}/${matches.length}` : "0"}</span>}
         </label>
+        <button
+          className={`btn small-btn${s.picker ? " active" : ""}`}
+          title="Choose the tables to draw"
+          onClick={() => update(tabId, { picker: !s.picker })}
+        >
+          {s.shown ? `${visible.length} of ${s.tables.length}` : `All ${s.tables.length}`} {dialect === "mongodb" ? "collections" : "tables"}
+        </button>
         {design && (
           <div className="tool-group">
             <button className="icon-btn" title="Add a table" onClick={addNewTable}>
@@ -435,12 +524,34 @@ export function DiagramView({ info, tab }: { info: SessionInfo; tab: DiagramTab 
       ))}
 
       <div className="dg-body">
+        {s.picker && (
+          <TablePicker
+            tables={s.tables}
+            shown={s.shown}
+            selected={s.selected}
+            noun={dialect === "mongodb" ? "collections" : "tables"}
+            onChange={setShown}
+            onClose={() => update(tabId, { picker: false })}
+          />
+        )}
         <div className="dg-main">
           {s.tables.length === 0 && !design ? (
             <div className="results-note">{tab.database} has no tables.</div>
+          ) : visible.length === 0 && s.tables.length > 0 ? (
+            <div className="dg-empty">
+              <p>
+                {tab.database} has {s.tables.length} {dialect === "mongodb" ? "collections" : "tables"}. Choose the ones to draw in the list on the left,
+                or find one with the search box.
+              </p>
+              {!s.picker && (
+                <button className="btn primary" onClick={() => update(tabId, { picker: true })}>
+                  Choose tables
+                </button>
+              )}
+            </div>
           ) : (
             <Canvas
-              tables={s.tables}
+              tables={visible}
               positions={s.positions}
               initialView={s.view}
               onViewChange={(v) => {

@@ -29,6 +29,9 @@ export interface DiagramTab {
   mode: "er" | "design";
   title: string;
   preview: false;
+  /** Show only these tables (and the tables they're linked to); `focusSeq` changes on every request. */
+  focus?: string[];
+  focusSeq?: number;
 }
 
 export type Tab = ObjectTab | QueryTab | DiagramTab;
@@ -178,10 +181,11 @@ export function newQueryTab(initialText = "") {
 }
 
 /** Open (or focus) the ER diagram or schema designer for a database. */
-export function openDiagram(database: string, mode: "er" | "design") {
+export function openDiagram(database: string, mode: "er" | "design", focus?: string[]) {
   const same = state.tabs.find((t): t is DiagramTab => t.type === "diagram" && t.database === database && t.mode === mode);
   if (same) {
-    set({ ...state, activeId: same.id });
+    const next: DiagramTab = focus ? { ...same, focus, focusSeq: (same.focusSeq ?? 0) + 1 } : same;
+    set({ ...state, tabs: state.tabs.map((t) => (t.id === same.id ? next : t)), activeId: same.id });
     return same.id;
   }
   const tab: DiagramTab = {
@@ -191,6 +195,8 @@ export function openDiagram(database: string, mode: "er" | "design") {
     mode,
     title: mode === "er" ? `${database} – Diagram` : `${database} – Designer`,
     preview: false,
+    focus,
+    focusSeq: focus ? 1 : undefined,
   };
   insertTab(tab);
   return tab.id;

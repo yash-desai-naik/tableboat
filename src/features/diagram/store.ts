@@ -35,6 +35,15 @@ export interface DiagramState {
   positions: Map<string, Point>;
   view: View | null;
   selected: string | null;
+  /**
+   * The tables drawn, by key; `null` = all. Big databases start with a few chosen tables so the
+   * diagram stays readable. Tables added in the designer are always drawn.
+   */
+  shown: Set<string> | null;
+  /** The table picker (left panel) is open. */
+  picker: boolean;
+  /** `shown` was set up after the first load (saved choice, or the default for big databases). */
+  shownReady: boolean;
   /** Bumped on every change (for useSyncExternalStore). */
   version: number;
 }
@@ -62,6 +71,9 @@ export function getState(tabId: string): DiagramState {
       positions: new Map(),
       view: null,
       selected: null,
+      shown: null,
+      picker: false,
+      shownReady: false,
       version: 0,
     };
     states.set(tabId, s);
@@ -352,6 +364,81 @@ export function savePositions(connectionId: string, database: string, byName: Ma
           console.error("Could not save diagram positions", err),
         );
       }, 700),
+    );
+  });
+}
+
+/** The given tables and every table one foreign key away from them (either direction). */
+export function withRelated(tables: DTable[], keys: Iterable<string>): Set<string> {
+  const out = new Set(keys);
+  const byName = new Map(tables.map((t) => [t.name.toLowerCase(), t.key]));
+  const start = new Set(out);
+  for (const t of tables) {
+    for (const fk of t.foreignKeys) {
+      const target = byName.get(fk.refTable.toLowerCase());
+      if (!target) continue;
+      if (start.has(t.key)) out.add(target);
+      if (start.has(target)) out.add(t.key);
+    }
+  }
+  return out;
+}
+
+/** How many tables each table is linked to by foreign keys (either direction). */
+export function relationCounts(tables: DTable[]): Map<string, number> {
+  const byName = new Map(tables.map((t) => [t.name.toLowerCase(), t.key]));
+  const sets = new Map<string, Set<string>>();
+  const add = (a: string, b: string) => {
+    if (a === b) return;
+    let s = sets.get(a);
+    if (!s) sets.set(a, (s = new Set()));
+    s.add(b);
+  };
+  for (const t of tables) {
+    for (const fk of t.foreignKeys) {
+      const target = byName.get(fk.refTable.toLowerCase());
+      if (!target) continue;
+      add(t.key, target);
+      add(target, t.key);
+    }
+  }
+  return new Map([...sets].map(([k, s]) => [k, s.size]));
+}
+
+// ---------- chosen tables (per connection, per database) ----------
+
+type ShownFile = Record<string, string[] | null>;
+const shownFiles = new Map<string, ShownFile>();
+
+function shownName(connectionId: string) {
+  return `diagram-tables-${connectionId.replace(/[^A-Za-z0-9_-]/g, "_")}`.slice(0, 80);
+}
+
+async function readShown(connectionId: string): Promise<ShownFile> {
+  const cached = shownFiles.get(connectionId);
+  if (cached) return cached;
+  let parsed: ShownFile = {};
+  try {
+    const text = await invoke<string | null>("state_read", { name: shownName(connectionId) });
+    if (text) parsed = JSON.parse(text) as ShownFile;
+  } catch {
+    /* start fresh */
+  }
+  shownFiles.set(connectionId, parsed);
+  return parsed;
+}
+
+/** The tables chosen for a database's diagram, by name; `undefined` = never chosen, `null` = all. */
+export async function loadShown(connectionId: string, database: string): Promise<string[] | null | undefined> {
+  const file = await readShown(connectionId);
+  return database in file ? file[database] : undefined;
+}
+
+export function saveShown(connectionId: string, database: string, names: string[] | null) {
+  void readShown(connectionId).then((file) => {
+    file[database] = names;
+    invoke("state_write", { name: shownName(connectionId), contents: JSON.stringify(file) }).catch((err) =>
+      console.error("Could not save the diagram's tables", err),
     );
   });
 }
