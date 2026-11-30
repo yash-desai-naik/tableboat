@@ -6,6 +6,18 @@ All notable changes to Tableboat are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-11-30
+
+### Added
+
+- **Choose which tables the diagram draws.** Big databases are easier to read a few tables at a
+  time. The tables button in the diagram's toolbar opens a list: tick tables, filter and add every
+  match, **+ Related** to add the tables linked to the ones drawn, or **Only around** the selected
+  table. Find table also finds tables that aren't drawn and adds them. Databases with more than 40
+  tables open with the list instead of drawing everything, and the choice is remembered per
+  connection and database. Right-click a table in the sidebar and choose **Show in Diagram** to see
+  just that table and the tables it's linked to. Works in the schema designer too.
+
 ## [0.6.0] - 2026-11-29
 
 ### Added
@@ -191,7 +203,8 @@ Claude Code built in.
 - Light and dark themes, three densities, zoom, a command palette, and an About box with the
   version, build and data folders.
 
-[Unreleased]: https://github.com/yash-desai-naik/tableboat/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/yash-desai-naik/tableboat/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/yash-desai-naik/tableboat/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/yash-desai-naik/tableboat/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/yash-desai-naik/tableboat/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/yash-desai-naik/tableboat/compare/v0.3.1...v0.4.0
